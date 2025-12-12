@@ -1,4 +1,6 @@
-import { Server} from "socket.io";
+import express from 'express';
+import http from 'http';
+import { Server } from "socket.io";
 import "dotenv/config";
 
 const origins = (process.env.ORIGIN ?? "")
@@ -6,15 +8,19 @@ const origins = (process.env.ORIGIN ?? "")
   .map(s => s.trim())
   .filter(Boolean);
 
-const io = new Server({
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
   cors: {
     origin: origins
   }
 });
 
+app.use(express.static('../frontend'));
+
 const port = Number(process.env.PORT);
 
-io.listen(port);
+server.listen(port);
 console.log(`Server is running on port ${port}`);
 
 let peers: any = {};
@@ -37,6 +43,10 @@ io.on("connection", (socket) => {
     } else {
       console.log("Peer not found!");
     }
+  });
+
+  socket.on('message', (data) => {
+    socket.broadcast.emit('message', data);
   });
 
   socket.on("disconnect", () => {
